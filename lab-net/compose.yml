@@ -21,9 +21,12 @@ services:
     ports:
       - "127.0.0.1:1053:53/tcp"
       - "127.0.0.1:1053:53/udp"
+      - "127.0.0.1:10853:853/tcp"   # 実習 4-5b（DoT）
     volumes:
-      - ./bind/named.conf:/etc/bind/named.conf:ro
-      - ./bind/zones:/etc/bind/zones:ro
+      # 実習 4-5b（DoT の設定）と 4-8（DNSSEC の署名）で、読者がコンテナ内から書き換える
+      - ./bind/named.conf:/etc/bind/named.conf
+      - ./bind/zones:/etc/bind/zones
+      - ./certs:/etc/bind/certs:ro   # 実習 4-5b: step-ca が発行した証明書と秘密鍵を DoT に使う
     healthcheck:
       test: ["CMD-SHELL", "dig @127.0.0.1 lab.3ss.local SOA +tcp +time=2 +tries=1 >/dev/null 2>&1"]
       interval: 5s
@@ -59,7 +62,7 @@ services:
   # OWASP CRS (ModSecurity) in front of web — chapter 6.1 lab
   # Host :18082 → waf:8080 → web:80. Default engine is DetectionOnly (override via MODSEC_RULE_ENGINE).
   waf:
-    image: owasp/modsecurity-crs:nginx-alpine
+    image: owasp/modsecurity-crs:4.30-nginx-alpine-202611271111
     profiles: [ch06]
     dns:
       - 172.28.0.2
@@ -67,7 +70,7 @@ services:
       labnet:
         ipv4_address: 172.28.0.13
     ports:
-      - "${LAB_WEB_BIND:-127.0.0.1}:18082:8080"
+      - "127.0.0.1:18082:8080"   # Alma から使うのは :18080（web）だけ。waf は Debian 内に限定する
     environment:
       PORT: "8080"
       SERVER_NAME: localhost
@@ -88,7 +91,7 @@ services:
       start_period: 20s
 
   ca:
-    image: smallstep/step-ca:latest
+    image: smallstep/step-ca:0.30.2
     profiles: [ch04, ch05, ch06]
     dns:
       - 172.28.0.2
