@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 5.3 の冒頭（実習5-10）: Debian で lab-net（ch05: dns・web・ca・keycloak・grafana）を起動し、
+# 5.3 の冒頭（実習5-9）: Debian で lab-net（ch05: dns・web・ca・keycloak・grafana）を起動し、
 # Keycloak に realm・client・ユーザーを設定する。   使い方: ./ch05_c_debian_start_keycloak.sh [--clean]
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
@@ -7,7 +7,7 @@ source "$(dirname "$0")/lib/check_env.sh"
 source "$(dirname "$0")/lib/lab_net.sh"
 
 parse_clean_option "$@"
-env_check_auto debian --require-peer
+env_check_auto debian
 
 cd "${LAB_NET_DIR}"
 echo "LAB_WEB_BIND=127.0.0.1" > .env   # compose の公開設定（手で実行する docker compose も、同じ設定になる）

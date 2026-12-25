@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib/check_env.sh"
 source "$(dirname "$0")/lib/lab_net.sh"
 
 parse_clean_option "$@"
-env_check_auto debian --require-peer
+env_check_auto debian
 
 cd "${LAB_NET_DIR}"
 # 実習6-3 で AlmaLinux から Debian の Web（:18080）へ届く必要があるため、web を全インターフェースで公開する。

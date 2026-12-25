@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 実習5-7 の後片付け: FreeIPA クライアント（ipa-client-install）で Debian に入ったものを取り除く。   使い方: ./ch05_b_debian_purge_freeipa_client.sh
+# 実習5-7・5-8 の後片付け: FreeIPA クライアント（ipa-client-install）で Debian に入ったものを取り除く。   使い方: ./ch05_b_debian_purge_freeipa_client.sh
 #
 # 事前の検証で、通常の apt 削除（ipa-client-install --uninstall、apt purge、autoremove）では取り切れないことが
 # 分かったパッケージを、明示的に purge する。PAM の pam_sss と nsswitch.conf の sss は、これらのパッケージの purge で元に戻る。
@@ -31,7 +31,7 @@ apt-get purge -y \
 log_phase "パッケージの削除では消えないものを削除する"
 # ipa-client-install --uninstall が sssd.conf を sssd.conf.deleted に改名して残す（SETUP の状態には /etc/sssd は無い）
 rm -rf /etc/sssd
-# 5-7 の HBAC の実習で作られた labstudent のホームディレクトリ
+# 5-7・5-8 の実習で作られた labstudent のホームディレクトリ
 rm -rf /home/labstudent
 
 if grep -l pam_sss /etc/pam.d/common-* 2>/dev/null || grep -qw sss /etc/nsswitch.conf; then

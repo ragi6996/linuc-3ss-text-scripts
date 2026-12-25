@@ -120,7 +120,7 @@ lab_net_issue_certs() {
   cat "${cert_dir}/cert.pem" "${cert_dir}/intermediate_ca.crt" > "${cert_dir}/fullchain.pem"
 
   chmod 644 "${cert_dir}/cert.pem" "${cert_dir}/root_ca.crt" "${cert_dir}/intermediate_ca.crt" "${cert_dir}/fullchain.pem"
-  # 実習 4-5b（DoT）で、bind ユーザーで動く named がこの秘密鍵を読めるように、bind グループにだけ読み取りを許可する
+  # 実習 4-6（DoT）で、bind ユーザーで動く named がこの秘密鍵を読めるように、bind グループにだけ読み取りを許可する
   chgrp "$(docker compose exec -T dns id -g bind)" "${cert_dir}/key.pem"
   chmod 640 "${cert_dir}/key.pem"
 

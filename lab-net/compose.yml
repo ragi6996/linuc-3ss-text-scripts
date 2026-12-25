@@ -21,12 +21,12 @@ services:
     ports:
       - "127.0.0.1:1053:53/tcp"
       - "127.0.0.1:1053:53/udp"
-      - "127.0.0.1:10853:853/tcp"   # 実習 4-5b（DoT）
+      - "127.0.0.1:10853:853/tcp"   # 実習 4-6（DoT）
     volumes:
-      # 実習 4-5b（DoT の設定）と 4-8（DNSSEC の署名）で、読者がコンテナ内から書き換える
+      # 実習 4-6（DoT の設定）と 4-8（DNSSEC の署名）で、読者がコンテナ内から書き換える
       - ./bind/named.conf:/etc/bind/named.conf
       - ./bind/zones:/etc/bind/zones
-      - ./certs:/etc/bind/certs:ro   # 実習 4-5b: step-ca が発行した証明書と秘密鍵を DoT に使う
+      - ./certs:/etc/bind/certs:ro   # 実習 4-6: step-ca が発行した証明書と秘密鍵を DoT に使う
     healthcheck:
       test: ["CMD-SHELL", "dig @127.0.0.1 lab.3ss.local SOA +tcp +time=2 +tries=1 >/dev/null 2>&1"]
       interval: 5s

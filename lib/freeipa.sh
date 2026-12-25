@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # FreeIPA container lab (chapter 5.2, AlmaLinux, podman only).
-#   freeipa_start_container [--clean]   FreeIPA サーバのコンテナを起動する（5-6）
+#   freeipa_start_container [--clean]   FreeIPA サーバのコンテナを起動する（5-4）
 #   freeipa_down                        コンテナとデータを消す（第 5 章の末尾）。イメージは消さない
 # root 前提。OS・メモリ・ディスク・CPU・swap・/etc/hosts は、呼び出し元の入口が
 # 先に env_check_auto で確認する。ここで調べるのは FreeIPA 固有のことだけ。
@@ -59,8 +59,19 @@ freeipa_dump() {
   free -m >&2 || true
 }
 
+# 待つのをやめただけで、コンテナは止めていない。遅いだけなら構築は続くので、--clean の前に確認してもらう
+freeipa_fail_still_running() {
+  local name
+  name="$(freeipa_container_name)"
+  freeipa_fail "$*
+  コンテナは動いたままなので、構築がまだ続いている場合があります。--clean の前に、数分おいて次のコマンドで確認してください。
+    podman logs --tail 5 ${name}
+  「FreeIPA server configured.」が出ていれば構築は完了しています。再実行せずに、そのまま実習を続けてください。
+  ログが進まないままなら、--clean を付けて再実行してください（コンテナ・データ・イメージを消して、最初からやり直します）。"
+}
+
 freeipa_wait_ready() {
-  local timeout_sec="${1:-600}"
+  local timeout_sec="${1:-1200}"
   local name elapsed status line prev unchanged
   name="$(freeipa_container_name)"
   elapsed=0
@@ -97,17 +108,18 @@ freeipa_wait_ready() {
       unchanged=0
       prev="${line}"
     fi
-    # 正常系は KVM（2 vCPU・RAM 4GB）の実測で 180〜210 秒。全体の上限 600 秒はその約 3 倍、
-    # ログ無更新の上限 240 秒は実測した最長の無更新（124〜129 秒）の約 2 倍。10 秒おきに確認する。
-    if [[ "${unchanged}" -ge 240 ]]; then
+    # 正常系の実測は、KVM（2 vCPU・RAM 4GB）で 180〜210 秒（最長の無更新 124〜129 秒）、
+    # 遅い環境（8 vCPU・RAM 8GB の VM）で約 9 分（最長の無更新は認証局の [1/33] の 311 秒）。
+    # 上限は、遅いほうの約 2 倍にする（全体 1200 秒、ログ無更新 600 秒）。10 秒おきに確認する。
+    if [[ "${unchanged}" -ge 600 ]]; then
       freeipa_dump
-      freeipa_fail "no new container log for ${unchanged}s (status=${status}). Run again with --clean."
+      freeipa_fail_still_running "no new container log for ${unchanged}s (status=${status})."
     fi
     sleep 10
     elapsed=$((elapsed + 10))
   done
   freeipa_dump
-  freeipa_fail "FreeIPA not ready within ${timeout_sec}s (status=${status:-unknown}). Run again with --clean."
+  freeipa_fail_still_running "FreeIPA not ready within ${timeout_sec}s (status=${status:-unknown})."
 }
 
 # freeipa_start_container [--clean]
@@ -179,7 +191,7 @@ freeipa_start_container() {
     --no-host-dns \
     || { freeipa_dump; freeipa_fail "podman run exited non-zero. Run again with --clean."; }
 
-  freeipa_wait_ready 600
+  freeipa_wait_ready 1200
   echo "OK: FreeIPA container started"
 }
 

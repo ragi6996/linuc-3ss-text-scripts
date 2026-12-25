@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # 実習環境が、本書が想定する状態になっているかを確認する（読み取り専用。何も変更しない）。
-#   check_env debian|alma [--no-net] [--require-peer]
-#     --no-net        インターネット・相手ゲストへの疎通確認を省く
-#     --require-peer  相手ゲストへ届かないときも FAIL にする（既定は WARN。Debian と Alma を連携させる章の入口が使う）
+#   check_env debian|alma [--no-net]
+#     --no-net  インターネット・相手ゲストへの疎通確認を省く
+# 相手ゲストへ届かないときは WARN にとどめる（コンテナの起動や、1 台で完結する実習は、相手が停止していても進められるため）。
 # 終了コード: FAIL が 1 つでもあれば 1、そうでなければ 0（WARN は 0）。
 # 前提: common.sh を source 済み。全体を ( ) のサブシェルにしているので、中の変数・関数は呼び出し側に漏れない。
 
 check_env() (
   set -u
-  EXPECT_ROLE="${1:?usage: check_env debian|alma [--no-net] [--require-peer]}"
+  EXPECT_ROLE="${1:?usage: check_env debian|alma [--no-net]}"
   shift
   CHECK_NET=1
-  REQUIRE_PEER=0
   for arg in "$@"; do
     case "$arg" in
       --no-net) CHECK_NET=0 ;;
-      --require-peer) REQUIRE_PEER=1 ;;
-      *) echo "Usage: check_env debian|alma [--no-net] [--require-peer]" >&2; exit 2 ;;
+      *) echo "Usage: check_env debian|alma [--no-net]" >&2; exit 2 ;;
     esac
   done
 
@@ -140,8 +138,7 @@ check_env() (
     if ping -c1 -W2 "$peer_ip_now" >/dev/null 2>&1; then
       ok "相手ゲスト(${PEER}, ${peer_ip_now})へ届きます（ping）"
     else
-      peer_msg="相手ゲスト(${PEER}, ${peer_ip_now})へ ping が届きません。相手が起動していること、2 台を繋ぐ NIC（ホストオンリー）が有効で、/etc/hosts の ${PEER} のアドレスが正しいことを確認してください"
-      if [ "$REQUIRE_PEER" -eq 1 ]; then fail "$peer_msg"; else warn "$peer_msg"; fi
+      warn "相手ゲスト(${PEER}, ${peer_ip_now})へ ping が届きません。1 台だけで行う実習は、このまま進められます。2 台を使う実習の前には、相手が起動していること、2 台を繋ぐ NIC（ホストオンリー）が有効で、/etc/hosts の ${PEER} のアドレスが正しいことを確認してください"
     fi
     # 外向きの通信。HTTP の応答が返れば届いている（ステータスは問わない。レジストリは認証なしだと 401 を返す）。
     # プロキシが必要な環境では、https_proxy などの環境変数を設定すれば、curl はそれを使う。
@@ -181,7 +178,7 @@ check_env() (
         if [ -n "$(dig +time=3 +tries=1 +short @8.8.8.8 example.com 2>/dev/null)" ]; then
           ok "外へ出られます: 8.8.8.8 の 53（DNS）"
         else
-          warn "8.8.8.8 の 53（DNS）へ問い合わせできません。実習4-5・4-6 の dig @8.8.8.8 が通りません。回線で外部 DNS への通信が制限されていないか確認してください"
+          warn "8.8.8.8 の 53（DNS）へ問い合わせできません。実習4-5・4-7 の dig @8.8.8.8 が通りません。回線で外部 DNS への通信が制限されていないか確認してください"
         fi
       fi
       if https_reach "https://dns.google/"; then
@@ -197,7 +194,7 @@ check_env() (
       if https_reach "https://acme-staging-v02.api.letsencrypt.org/directory"; then
         ok "外へ出られます: ACME サーバ（Let's Encrypt）"
       else
-        warn "Let's Encrypt の ACME サーバへ接続できません。実習4-2 の certbot（--dry-run）が通りません"
+        warn "Let's Encrypt の ACME サーバへ接続できません。実習4-3 の certbot（--dry-run）が通りません"
       fi
     fi
   fi
@@ -229,7 +226,7 @@ check_env() (
     if command -v getcap >/dev/null 2>&1 && getcap /usr/bin/dumpcap 2>/dev/null | grep -q 'cap_net_admin,cap_net_raw=eip'; then
       ok "wireshark: dumpcap にケーパビリティがある"
     else
-      fail "dumpcap にケーパビリティが付いていません（実習1-16 で確認します）。SETUP の wireshark の質問に <Yes> で答えるか、dpkg-reconfigure wireshark-common で「Yes」を選んでください"
+      fail "dumpcap にケーパビリティが付いていません（実習1-15 で確認します）。SETUP の wireshark の質問に <Yes> で答えるか、dpkg-reconfigure wireshark-common で「Yes」を選んでください"
     fi
     docker compose version >/dev/null 2>&1 || fail "docker compose（プラグイン）が使えません。SETUP の docker-compose の導入を確認してください"
     if dpkg -s libpam-pwquality >/dev/null 2>&1; then ok "libpam-pwquality"; else fail "libpam-pwquality が入っていません"; fi
@@ -272,7 +269,7 @@ check_env() (
 
 # 各章の入口が、最初に呼ぶ。OK 行は出さず、WARN と FAIL だけ見せる。
 # 想定外の環境なら、是正方法を示してエラー終了する（環境差を吸収して続行はしない）。
-#   env_check_auto debian|alma [--require-peer]
+#   env_check_auto debian|alma
 env_check_auto() {
   local out rc=0
   if [[ "$(id -u)" -ne 0 ]]; then
